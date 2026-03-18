@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trend Researcher</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { min-height: 100vh; background: #0a0e17; color: #e2e8f0; font-family: 'DM Sans', system-ui, sans-serif; }
+
+  .header { background: linear-gradient(135deg, #0f172a, #1a2744, #0f2035); border-bottom: 1px solid rgba(139,92,246,0.2); padding: 32px 24px 28px; }
+  .header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .logo { width: 40px; height: 40px; border-radius: 8px; background: linear-gradient(135deg, #8b5cf6, #6d28d9); display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 0 20px rgba(139,92,246,0.3); }
+  .header h1 { font-size: 22px; font-weight: 700; color: #f1f5f9; }
+  .header p { font-size: 13px; color: #64748b; margin-top: 2px; }
+  .container { max-width: 900px; margin: 0 auto; padding: 32px 24px; }
+
+  .search-box { display: flex; gap: 10px; margin-bottom: 24px; }
+  .search-input { flex: 1; padding: 14px 18px; border-radius: 10px; border: 1px solid #1e293b; background: rgba(15,23,42,0.8); color: #e2e8f0; font-size: 15px; font-family: inherit; outline: none; }
+  .search-input:focus { border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.15); }
+  .search-input::placeholder { color: #475569; }
+  .btn-search { padding: 14px 28px; border-radius: 10px; border: none; background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: white; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; box-shadow: 0 4px 20px rgba(139,92,246,0.3); white-space: nowrap; }
+  .btn-search:hover { filter: brightness(1.1); }
+  .btn-search:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .progress-box { background: rgba(30,41,59,0.8); border-radius: 12px; padding: 32px 24px; text-align: center; margin-bottom: 24px; border: 1px solid #1e293b; }
+  .spinner { width: 48px; height: 48px; border: 3px solid #1e293b; border-top-color: #8b5cf6; border-radius: 50%; margin: 0 auto 16px; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .progress-text { font-size: 15px; font-weight: 600; color: #94a3b8; }
+  .progress-sub { font-size: 12px; color: #475569; margin-top: 4px; }
+
+  .error-box { background: rgba(127,29,29,0.2); border: 1px solid rgba(239,68,68,0.3); border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; }
+  .error-title { font-weight: 700; color: #f87171; font-size: 14px; }
+  .error-msg { font-size: 13px; color: #fca5a5; margin-top: 4px; }
+
+  .source-status { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .source-badge { font-size: 12px; padding: 4px 10px; border-radius: 6px; font-weight: 600; }
+  .source-ok { background: rgba(22,101,52,0.15); border: 1px solid rgba(74,222,128,0.2); color: #4ade80; }
+  .source-err { background: rgba(153,27,27,0.15); border: 1px solid rgba(248,113,113,0.2); color: #f87171; }
+  .source-count { color: #94a3b8; font-weight: 400; }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .stat-card { border-radius: 10px; padding: 16px; text-align: center; }
+  .stat-card .num { font-size: 28px; font-weight: 800; font-family: monospace; }
+  .stat-card .label { font-size: 12px; font-weight: 600; letter-spacing: 0.5px; margin-top: 2px; }
+  .stat-reddit { background: rgba(255,69,0,0.1); border: 1px solid rgba(255,69,0,0.2); }
+  .stat-reddit .num { color: #ff6b35; } .stat-reddit .label { color: #ff8c5a; }
+  .stat-hn { background: rgba(255,102,0,0.1); border: 1px solid rgba(255,102,0,0.2); }
+  .stat-hn .num { color: #ff6600; } .stat-hn .label { color: #ff944d; }
+  .stat-news { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); }
+  .stat-news .num { color: #60a5fa; } .stat-news .label { color: #93c5fd; }
+
+  .tabs { display: flex; gap: 2px; margin-bottom: 0; background: rgba(15,23,42,0.6); border-radius: 10px 10px 0 0; border: 1px solid #1e293b; border-bottom: none; overflow: hidden; }
+  .tab { flex: 1; padding: 12px 16px; background: transparent; border: none; color: #64748b; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+  .tab:hover { color: #94a3b8; background: rgba(30,41,59,0.3); }
+  .tab.active { color: #e2e8f0; background: rgba(30,41,59,0.8); }
+
+  .tab-content { background: rgba(15,23,42,0.6); border: 1px solid #1e293b; border-top: none; border-radius: 0 0  12px 12px; padding: 24px; overflow: auto; max-height: 70vh; }
+
+  /* Briefing markdown styles */
+  .briefing h1 { font-size: 20px; color: #f1f5f9; border-bottom: 2px solid #1e293b; padding-bottom: 8px; margin: 0 0 16px; }
+  .briefing h2 { font-size: 17px; color: #c4b5fd; margin-top: 24px; margin-bottom: 8px; }
+  .briefing h3 { font-size: 15px; color: #a78bfa; margin-top: 16px; }
+  .briefing p { font-size: 14px; line-height: 1.7; color: #cbd5e1; margin-bottom: 8px; }
+  .briefing strong { color: #e2e8f0; }
+  .briefing ul, .briefing ol { padding-left: 20px; margin-bottom: 8px; }
+  .briefing li { font-size: 14px; line-height: 1.7; color: #cbd5e1; margin-bottom: 6px; }
+
+  /* Feed cards */
+  .feed-item { background: rgba(30,41,59,0.5); border: 1px solid #1e293b; border-radius: 10px; padding: 16px; margin-bottom: 12px; transition: border-color 0.2s; }
+  .feed-item:hover { border-color: #334155; }
+  .feed-title { font-size: 14px; font-weight: 600; color: #e2e8f0; margin-bottom: 6px; }
+  .feed-title a { color: #e2e8f0; text-decoration: none; }
+  .feed-title a:hover { color: #c4b5fd; }
+  .feed-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #64748b; }
+  .feed-meta span { display: flex; align-items: center; gap: 3px; }
+  .feed-desc { font-size: 13px; color: #94a3b8; margin-top: 8px; line-height: 1.5; }
+  .engagement { color: #4ade80; font-weight: 600; }
+  .source-tag { font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+  .tag-reddit { background: rgba(255,69,0,0.15); color: #ff6b35; }
+  .tag-hn { background: rgba(255,102,0,0.15); color: #ff6600; }
+  .tag-news { background: rgba(59,130,246,0.15); color: #60a5fa; }
+
+  .info-box { margin-top: 32px; padding: 20px; background: rgba(30,41,59,0.3); border-radius: 10px; border: 1px solid #1e293b; }
+  .info-box h3 { font-size: 14px; font-weight: 700; color: #94a3b8; margin-bottom: 12px; }
+  .info-box p { font-size: 13px; color: #64748b; line-height: 1.7; margin-bottom: 12px; }
+  .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 3px 8px; border-radius: 4px; background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.2); color: #a78bfa; font-weight: 600; }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="logo">🔍</div>
+    <div>
+      <h1>Trend Researcher</h1>
+      <p>Real-time topic research with engagement data</p>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="search-box">
+    <input type="text" class="search-input" id="topicInput" placeholder="Enter a topic to research (e.g. AI agents, fencing, climate tech)" maxlength="200">
+    <button class="btn-search" id="searchBtn" onclick="doResearch()">Research</button>
+  </div>
+
+  <div class="progress-box hidden" id="progressBox">
+    <div class="spinner"></div>
+    <div class="progress-text">Researching across Reddit, Hacker News, and news sources...</div>
+    <div class="progress-sub">First request may take 60-90 sec if the server was sleeping.</div>
+  </div>
+
+  <div class="error-box hidden" id="errorBox">
+    <div class="error-title">Research Failed</div>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <div id="resultsSection" class="hidden">
+    <div class="source-status" id="sourceStatus"></div>
+
+    <div class="stats-grid">
+      <div class="stat-card stat-reddit"><div class="num" id="redditCount">0</div><div class="label">REDDIT</div></div>
+      <div class="stat-card stat-hn"><div class="num" id="hnCount">0</div><div class="label">HACKER NEWS</div></div>
+      <div class="stat-card stat-news"><div class="num" id="newsCount">0</div><div class="label">NEWS</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('briefing')">Trend Briefing</button>
+      <button class="tab" onclick="switchTab('reddit')">Reddit</button>
+      <button class="tab" onclick="switchTab('hn')">Hacker News</button>
+      <button class="tab" onclick="switchTab('news')">News</button>
+      <button class="tab" onclick="switchTab('all')">All Combined</button>
+    </div>
+    <div class="tab-content" id="tabContent"></div>
+  </div>
+
+  <div class="info-box" id="infoBox">
+    <h3>What this tool does</h3>
+    <p>Enter any topic and get a real-time research briefing aggregated from Reddit, Hacker News, and major news sources. Results include real engagement data (upvotes, comments, points) and an AI-synthesized trend analysis.</p>
+    <div class="tags">
+      <span class="tag">Reddit</span><span class="tag">Hacker News</span>
+      <span class="tag">NewsAPI</span><span class="tag">Engagement Metrics</span>
+      <span class="tag">Trend Analysis</span><span class="tag">Sentiment</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = "";
+let researchResult = null;
+let currentTab = "briefing";
+
+const topicInput = document.getElementById('topicInput');
+const searchBtn = document.getElementById('searchBtn');
+const progressBox = document.getElementById('progressBox');
+const errorBox = document.getElementById('errorBox');
+const errorMsg = document.getElementById('errorMsg');
+const resultsSection = document.getElementById('resultsSection');
+const infoBox = document.getElementById('infoBox');
+const tabContent = document.getElementById('tabContent');
+
+topicInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doResearch(); });
+
+async function doResearch() {
+  const topic = topicInput.value.trim();
+  if (!topic) return;
+
+  searchBtn.disabled = true;
+  progressBox.classList.remove('hidden');
+  errorBox.classList.add('hidden');
+  resultsSection.classList.add('hidden');
+  infoBox.classList.add('hidden');
+
+  try {
+    const resp = await fetch(API_URL + '/research', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || 'Server returned ' + resp.status);
+    researchResult = data;
+    showResults(data);
+  } catch (err) {
+    progressBox.classList.add('hidden');
+    errorBox.classList.remove('hidden');
+    errorMsg.textContent = err.message;
+  } finally {
+    searchBtn.disabled = false;
+  }
+}
+
+function showResults(data) {
+  progressBox.classList.add('hidden');
+
+  // Source status badges
+  const statusEl = document.getElementById('sourceStatus');
+  statusEl.innerHTML = '';
+  const sources = [
+    { key: 'reddit', name: 'Reddit', data: data.reddit },
+    { key: 'hackernews', name: 'Hacker News', data: data.hackernews },
+    { key: 'news', name: 'NewsAPI', data: data.news },
+  ];
+  for (const s of sources) {
+    const badge = document.createElement('span');
+    if (s.data.error) {
+      badge.className = 'source-badge source-err';
+      badge.textContent = `${s.name}: ${s.data.error}`;
+    } else {
+      badge.className = 'source-badge source-ok';
+      badge.innerHTML = `${s.name} <span class="source-count">(${s.data.count || 0})</span>`;
+    }
+    statusEl.appendChild(badge);
+  }
+
+  // Counts
+  document.getElementById('redditCount').textContent = data.reddit?.count || 0;
+  document.getElementById('hnCount').textContent = data.hackernews?.count || 0;
+  document.getElementById('newsCount').textContent = data.news?.count || 0;
+
+  resultsSection.classList.remove('hidden');
+  switchTab('briefing');
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => {
+    const tabMap = { 'Trend Briefing': 'briefing', 'Reddit': 'reddit', 'Hacker News': 'hn', 'News': 'news', 'All Combined': 'all' };
+    if (tabMap[t.textContent] === tab) t.classList.add('active');
+  });
+
+  if (!researchResult) return;
+
+  if (tab === 'briefing') {
+    renderBriefing();
+  } else if (tab === 'reddit') {
+    renderReddit();
+  } else if (tab === 'hn') {
+    renderHN();
+  } else if (tab === 'news') {
+    renderNews();
+  } else if (tab === 'all') {
+    renderAll();
+  }
+}
+
+function renderBriefing() {
+  if (researchResult.briefing) {
+    tabContent.innerHTML = '<div class="briefing">' + markdownToHtml(researchResult.briefing) + '</div>';
+  } else if (researchResult.briefing_error) {
+    tabContent.innerHTML = `<div class="error-box"><div class="error-title">Synthesis Error</div><div class="error-msg">${esc(researchResult.briefing_error)}</div></div>`;
+  } else {
+    tabContent.innerHTML = '<p style="color:#64748b;">No briefing available.</p>';
+  }
+}
+
+function renderReddit() {
+  const items = researchResult.reddit?.items || [];
+  if (!items.length) { tabContent.innerHTML = '<p style="color:#64748b;">No Reddit results.</p>'; return; }
+  tabContent.innerHTML = items.map(item => `
+    <div class="feed-item">
+      <div class="feed-title"><a href="${esc(item.permalink)}" target="_blank">${esc(item.title)}</a></div>
+      <div class="feed-meta">
+        <span class="source-tag tag-reddit">r/${esc(item.subreddit)}</span>
+        <span class="engagement">▲ ${item.score.toLocaleString()}</span>
+        <span>💬 ${item.comments.toLocaleString()}</span>
+        <span>👤 ${esc(item.author)}</span>
+        <span>${timeAgo(item.created)}</span>
+      </div>
+      ${item.selftext ? `<div class="feed-desc">${esc(item.selftext)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderHN() {
+  const items = researchResult.hackernews?.items || [];
+  if (!items.length) { tabContent.innerHTML = '<p style="color:#64748b;">No Hacker News results.</p>'; return; }
+  tabContent.innerHTML = items.map(item => `
+    <div class="feed-item">
+      <div class="feed-title"><a href="${esc(item.url || item.permalink)}" target="_blank">${esc(item.title)}</a></div>
+      <div class="feed-meta">
+        <span class="source-tag tag-hn">HN</span>
+        <span class="engagement">▲ ${(item.points || 0).toLocaleString()}</span>
+        <span>💬 ${(item.comments || 0).toLocaleString()}</span>
+        <span>👤 ${esc(item.author)}</span>
+        <span>${timeAgo(item.created)}</span>
+        ${item.url ? `<a href="${esc(item.permalink)}" target="_blank" style="color:#64748b;text-decoration:none;">comments</a>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderNews() {
+  const items = researchResult.news?.items || [];
+  if (!items.length) { tabContent.innerHTML = '<p style="color:#64748b;">No news results.</p>'; return; }
+  tabContent.innerHTML = items.map(item => `
+    <div class="feed-item">
+      <div class="feed-title"><a href="${esc(item.url)}" target="_blank">${esc(item.title)}</a></div>
+      <div class="feed-meta">
+        <span class="source-tag tag-news">${esc(item.source_name)}</span>
+        ${item.author ? `<span>👤 ${esc(item.author)}</span>` : ''}
+        <span>${timeAgo(item.published)}</span>
+      </div>
+      ${item.description ? `<div class="feed-desc">${esc(item.description)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderAll() {
+  const all = [];
+  for (const item of (researchResult.reddit?.items || [])) {
+    all.push({ ...item, _source: 'reddit', _score: item.score, _time: item.created });
+  }
+  for (const item of (researchResult.hackernews?.items || [])) {
+    all.push({ ...item, _source: 'hn', _score: item.points || 0, _time: item.created });
+  }
+  for (const item of (researchResult.news?.items || [])) {
+    all.push({ ...item, _source: 'news', _score: 0, _time: item.published });
+  }
+  all.sort((a, b) => new Date(b._time || 0) - new Date(a._time || 0));
+
+  if (!all.length) { tabContent.innerHTML = '<p style="color:#64748b;">No results.</p>'; return; }
+
+  tabContent.innerHTML = all.map(item => {
+    const tagClass = item._source === 'reddit' ? 'tag-reddit' : item._source === 'hn' ? 'tag-hn' : 'tag-news';
+    const tagLabel = item._source === 'reddit' ? `r/${item.subreddit || 'reddit'}` : item._source === 'hn' ? 'HN' : (item.source_name || 'News');
+    const link = item.permalink || item.url || '#';
+    const desc = item.selftext || item.description || '';
+    return `
+      <div class="feed-item">
+        <div class="feed-title"><a href="${esc(link)}" target="_blank">${esc(item.title)}</a></div>
+        <div class="feed-meta">
+          <span class="source-tag ${tagClass}">${esc(tagLabel)}</span>
+          ${item._score ? `<span class="engagement">▲ ${item._score.toLocaleString()}</span>` : ''}
+          ${item.comments !== undefined ? `<span>💬 ${(item.comments || 0).toLocaleString()}</span>` : ''}
+          <span>${timeAgo(item._time)}</span>
+        </div>
+        ${desc ? `<div class="feed-desc">${esc(desc)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+// Simple markdown to HTML (headings, bold, bullets, paragraphs)
+function markdownToHtml(md) {
+  return md
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^\- (.+)$/gm, '<li>$1</li>')
+    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g, (m) => `<ul>${m}</ul>`)
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/^(?!<[hulo])(.+)$/gm, '<p>$1</p>')
+    .replace(/<p><\/p>/g, '');
+}
+
+function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function timeAgo(dateStr) {
+  if (!dateStr) return '';
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return mins + 'm ago';
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + 'h ago';
+  const days = Math.floor(hrs / 24);
+  return days + 'd ago';
+}
+</script>
+</body>
+</html>
